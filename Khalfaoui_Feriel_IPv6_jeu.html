@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Pixel et le Gardien du NAT – jeu de cartes IPv6</title>
+<meta name="claude:search" content="Jeu de cartes pédagogique en pixel-art pour découvrir IPv6 sans connaissance préalable. Traverse 6 lieux du réseau, collecte des cartes sur le NAT, les adresses IPv6, SLAAC, EUI-64 et solicited-node, puis affronte le Gardien du NAT en duel pour ouvrir sa porte. Une carte résultat est à partager à la fin.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#141428;--bg2:#1d1d3b;--pn:#23234a;--ln:#0b0b18;--tx:#f1f1ff;--mu:#b4b4da;--ok:#4ade80;--ko:#f87171;--sh:#07070f;--ac:#f97316;--at:var(--ac);--sth:min(clamp(140px,28vh,240px),48vw);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e9e6d8;--bg2:#f6f3e6;--pn:#fffdf3;--ln:#1c1c34;--tx:#1c1c34;--mu:#4d4d70;--ok:#4ade80;--ko:#f87171;--sh:#8a8672;--at:color-mix(in srgb,var(--ac) 48%,#1c1c34);color-scheme:light}}
+:root[data-theme="light"]{--bg:#e9e6d8;--bg2:#f6f3e6;--pn:#fffdf3;--ln:#1c1c34;--tx:#1c1c34;--mu:#4d4d70;--ok:#4ade80;--ko:#f87171;--sh:#8a8672;--at:color-mix(in srgb,var(--ac) 48%,#1c1c34);color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--sth) + 20px);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg)}
+body{margin:0;background:var(--bg) repeating-linear-gradient(0deg,transparent 0 3px,rgba(128,128,200,.06) 3px 4px);color:var(--tx);font-family:"Courier New",Consolas,monospace;font-weight:700;line-height:1.45}
+main{max-width:700px;margin:0 auto;padding:10px 12px 28px}
+header{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin-bottom:8px}
+h1{font-size:.85rem;margin:0;letter-spacing:.08em;text-transform:uppercase}
+#quit{width:auto;margin:0;font-size:.78rem;text-align:center;padding:8px 12px}
+.map{grid-column:1/-1;display:flex;align-items:center}
+.nd{width:28px;height:28px;flex:none;display:grid;place-items:center;border:3px solid var(--ln);background:var(--bg2);color:var(--mu);font-size:.8rem}
+.nd.cur{background:var(--ac);color:#111}.nd.ok{background:var(--ok);color:#111}.seg{flex:1;height:4px;background:var(--ln)}
+#stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;height:var(--sth);border:4px solid var(--ln);box-shadow:6px 6px 0 var(--sh);background:#0b0b18;overflow:hidden;margin-bottom:14px}
+#stage[hidden]{display:none}
+svg{shape-rendering:crispEdges}
+#stage svg{display:block;width:100%;height:100%}
+.where{position:absolute;left:0;top:0;background:#0b0b18;color:#fff;font-size:.68rem;padding:2px 8px;text-transform:uppercase;letter-spacing:.08em}
+.px{background:var(--pn);border:4px solid var(--ln);box-shadow:6px 6px 0 var(--sh);padding:14px}
+h2{margin:.2rem 0 .6rem;font-size:1.22rem;text-transform:uppercase;letter-spacing:.04em;color:var(--at)}
+h3{font-size:1.02rem;margin:.4rem 0 .6rem}
+.tag{margin:0;font-size:.72rem;color:var(--at);text-transform:uppercase;letter-spacing:.12em}
+.mu{color:var(--mu);font-size:.85rem;font-weight:400}.c{text-align:center}
+.say{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.say>svg{width:58px;height:64px;flex:none;border:3px solid var(--ln);background:#2b2b55}
+.bub{flex:1;min-width:0;background:var(--bg2);border:3px solid var(--ln);padding:8px 10px}.bub b{color:var(--at)}
+.say.me{flex-direction:row-reverse}.say.me .bub{border-style:dashed;font-weight:400}
+.les{background:var(--bg2);border:3px dashed var(--mu);padding:10px 12px;margin:10px 0;font-weight:400;font-size:.95rem}.les b{color:var(--at)}
+code{background:#0b0b18;color:#fde68a;padding:0 4px;font-family:inherit;overflow-wrap:anywhere}
+button{font:inherit;color:var(--tx);background:var(--bg2);border:3px solid var(--ln);box-shadow:4px 4px 0 var(--sh);padding:10px 12px;min-height:46px;width:100%;text-align:left;cursor:pointer;margin:7px 0;overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--tx);outline-offset:3px}
+@media(hover:hover){button:hover:not(:disabled){background:var(--ac);color:#111}}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--sh)}
+button:disabled{cursor:default;opacity:.75;box-shadow:none}
+button.go{background:var(--ac);color:#111;text-align:center;text-transform:uppercase;letter-spacing:.08em}
+button.ghost{text-align:center;font-size:.85rem}
+button.ok{background:var(--ok);color:#111;opacity:1}button.ko{background:var(--ko);color:#111;opacity:1}
+.card{border:4px solid var(--ln);background:var(--pn);margin:10px 6px 14px;box-shadow:0 0 0 3px var(--ac),0 0 0 6px var(--ln),6px 6px 0 6px var(--sh)}
+.card .hd{background:var(--ac) repeating-linear-gradient(90deg,transparent 0 8px,rgba(255,255,255,.18) 8px 12px);color:#111;padding:3px 10px;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;display:flex;justify-content:space-between;gap:8px}
+.card .art{height:74px;display:grid;place-items:center;background:#17172f;border-bottom:4px solid var(--ln);color:var(--ac);background-image:repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%);background-size:12px 12px}
+.card .art svg{width:54px;height:54px}
+.card .bd{padding:12px;min-height:72px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.fb{border:3px solid var(--ln);border-left-width:10px;padding:10px 12px;margin-top:10px;font-weight:400;background:var(--bg2)}.fb.ok{border-color:var(--ok)}.fb.ko{border-color:var(--ko)}.fb b{text-transform:uppercase}
+.asm{background:#0b0b18;color:#fde68a;padding:10px;word-break:break-all;min-height:44px;margin:8px 0;border:3px solid var(--ac)}
+.sl{list-style:none;padding:0;margin:8px 0;counter-reset:s}.sl li{counter-increment:s;display:flex;gap:8px;align-items:center;min-height:38px;border:3px dashed var(--mu);padding:4px 8px;margin:6px 0;font-weight:400;font-size:.9rem}
+.sl li:before{content:counter(s);font-weight:700;color:var(--at)}.sl li.f{border-style:solid;border-color:var(--ac)}.sl li.ok{border-color:var(--ok)}.sl li.ko{border-color:var(--ko)}
+.big{font-size:2.2rem;text-align:center;margin:4px 0;color:var(--at)}
+.rws{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0 4px;perspective:600px}
+.rw{width:112px;height:104px;position:relative;transform-style:preserve-3d;animation:flip .6s steps(9) both}
+.rw>div{position:absolute;inset:0;border:4px solid var(--ln);box-shadow:inset 0 0 0 3px var(--ac);backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px;text-align:center;font-size:.68rem;line-height:1.2;background:var(--pn)}
+.rw svg{width:40px;height:40px;color:var(--at)}
+.rw>.bk{transform:rotateY(180deg);background:#17172f repeating-conic-gradient(var(--ac) 0 25%,transparent 0 50%) 0 0/14px 14px}
+@keyframes flip{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.alb div{border:3px solid var(--ln);box-shadow:inset 0 0 0 2px var(--ac);background:var(--bg2);padding:6px 4px;font-size:.68rem;line-height:1.2;text-align:center;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.alb svg{width:30px;height:30px;color:var(--at)}.alb .no{opacity:.4;border-style:dashed;box-shadow:none}
+.share{background:#141428;color:#f1f1ff;border:6px solid #0b0b18;box-shadow:0 0 0 4px #f97316,0 0 0 8px #0b0b18;margin:8px auto 18px;max-width:440px;padding:14px;text-align:center}
+.share .t{font-size:.95rem;text-transform:uppercase;letter-spacing:.08em;color:#fdba74}.share .s{font-size:.72rem;color:#b4b4da}
+.share .gate{display:block;width:100%;height:auto;margin:10px 0;border:3px solid #0b0b18}
+.share .rank{font-size:1.45rem;color:#facc15;text-transform:uppercase}.share .score{font-size:2.8rem;line-height:1.1}
+.share .st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.share .st div{background:#23234a;border:3px solid #0b0b18;padding:6px;font-size:.74rem}.share .st b{display:block;font-size:1.2rem}
+.share .ic{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}.share .ic span{aspect-ratio:1;background:#23234a;padding:3px;color:#4ade80;display:grid}.share .ic svg{width:100%;height:100%}.share .ic .no{color:#4b4b75}
+#wipe{position:fixed;inset:0;z-index:9;pointer-events:none;background:var(--ln) repeating-conic-gradient(var(--ac) 0 25%,transparent 0 50%) 0 0/32px 32px;clip-path:inset(0 0 0 100%)}
+#wipe.go{animation:wipe .45s steps(9)}
+@keyframes wipe{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
+.br{animation:br 2.4s steps(2) infinite}@keyframes br{50%{transform:translateY(-1px)}}
+.bl{opacity:0;animation:bl 4s infinite}@keyframes bl{0%,93%{opacity:0}94%,98%{opacity:1}99%,100%{opacity:0}}
+.fl{animation:fl .7s steps(2) infinite}@keyframes fl{50%{opacity:.45}}
+.cb{stroke-dasharray:4 8;animation:cb 1.2s linear infinite}@keyframes cb{to{stroke-dashoffset:-24}}
+.lf,.rt,.lk,.fr{transition:transform 1.8s steps(18) .5s,opacity .3s .3s}
+.lit{opacity:.0;transition:opacity 1.4s .6s}
+.open .lf{transform:translateX(-22px)}.open .rt{transform:translateX(22px)}.open .lk{opacity:0}.open .lit{opacity:1}
+.open .fr{transform:translate(48px,0);transition:transform 2.4s steps(20) 1.8s}
+#stage.win{animation:glow .6s steps(3)}@keyframes glow{30%{filter:brightness(1.7) saturate(1.5)}}
+#stage.lose{animation:shake .4s steps(2) 2}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.spk{position:absolute;width:8px;height:8px;left:50%;top:55%;background:#facc15;animation:spk .7s steps(8) forwards}
+.spk.no{background:#f87171}
+@keyframes spk{to{transform:translate(var(--x),var(--y));opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.spk,#wipe{display:none}}
+</style></head><body><main>
+<header><h1>Pixel et le Gardien du NAT</h1><button id="quit" type="button">Quitter</button><div class="map" id="map" aria-label="Progression"></div></header>
+<div id="stage"></div><div class="px" id="app"></div></main><div id="wipe" aria-hidden="true"></div>
+<script>
+const E=s=>document.getElementById(s),app=E("app"),stage=E("stage");
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const R=(x,y,w,h,c,a="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${a}/>`;
+const T=(x,y,s,c,z=5)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-family="monospace" font-weight="bold" text-anchor="middle">${s}</text>`;
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const L=[
+{n:"La Forteresse du NAT",c:"#f97316",k:"bin",say:"Bienvenue chez moi. Une seule porte pour tout le monde : tes amis resteront dehors !",les:"Avec IPv4, ton routeur partage <b>une seule adresse publique</b> entre tous tes appareils : c’est le <b>NAT</b>. Il ne sait pas à qui donner une connexion entrante : c’est le « NAT strict ». IPv6 a <b>128 bits</b> : chaque appareil a sa propre adresse publique (connexion <b>de bout en bout</b>).",task:"Envoie chaque carte vers la bonne porte.",d:["Porte du NAT","Porte IPv6"],it:[
+{x:"Mon routeur partage une seule adresse publique entre tous mes appareils.",d:0,t:"Adresse partagée",e:"C’est le principe du NAT."},
+{x:"Un ami veut me joindre, mais le routeur ne sait pas à quel appareil donner la connexion.",d:0,t:"Connexion bloquée",e:"Le NAT bloque les connexions entrantes : c’est le NAT strict."},
+{x:"Les adresses ont 128 bits : chaque appareil peut avoir sa propre adresse publique.",d:1,t:"128 bits",e:"Assez d’adresses pour tout le monde, donc plus besoin de NAT."},
+{x:"Mon ami se connecte directement à mon appareil, sans traduction d’adresse.",d:1,t:"Bout en bout",e:"C’est la connexion de bout en bout (pair à pair). Un pare-feu peut encore filtrer."}]},
+{n:"La Ville des Adresses",c:"#38bdf8",k:"bin",say:"Tu as quitté ma forteresse ? Alors dis-moi où habite chaque adresse, et je te laisse passer.",les:"<b>LLA</b> (<code>fe80::/10</code>) : valable sur le lien local seulement, jamais routée. <b>ULA</b> (<code>fc00::/7</code>, souvent <code>fd…</code>) : interne à une organisation. <b>GUA</b> (<code>2000::/3</code>, commence par 2 ou 3) : routable sur Internet.",task:"Envoie chaque adresse dans le bon quartier.",d:["L’immeuble (LLA)","L’entreprise (ULA)","Le monde (GUA)"],it:[
+{x:"fe80::1",d:0,t:"LLA",e:"Elle commence par fe80 : valable sur le lien seulement."},
+{x:"fd00:ab:1::5",d:1,t:"ULA",e:"Elle commence par fd : interne à l’organisation."},
+{x:"2001:db8:1090:2::10",d:2,t:"GUA",e:"Elle commence par 2 : adresse globale, routable."},
+{x:"fd12:3456:789a::1",d:1,t:"ULA (2)",e:"fd : adresse locale unique, pas sur Internet."}]},
+{n:"La Taverne du Lobby",c:"#a3e635",k:"order",say:"Un nouveau joueur pousse la porte de la taverne. Raconte-moi son arrivée, dans le bon ordre.",les:"Un appareil obtient seul son adresse en 4 étapes : <b>RS</b> (il demande un routeur, vers <code>ff02::2</code>), <b>RA</b> (le routeur annonce le préfixe), <b>SLAAC</b> (il fabrique sa GUA), <b>DAD</b> (il vérifie qu’elle est libre avec un NS).",task:"Touche les 4 cartes dans l’ordre où elles se passent.",
+s:["Je me crée une LLA, puis je demande : « Y a-t-il un routeur ici ? »","Le routeur répond avec le préfixe du réseau.","Je fabrique seul ma GUA avec ce préfixe.","Je vérifie qu’aucun voisin n’a déjà cette adresse."],t:["RS","RA","SLAAC","DAD"],r:"RS (je demande) → RA (le préfixe) → SLAAC (ma GUA) → DAD (vérification par un NS)."},
+{n:"Le Laboratoire d’identité",c:"#e879f9",k:"pick",say:"Ici, chaque carte réseau avoue son identité. Fabrique son ID… puis protège ton joueur, si tu peux.",les:"L’<b>EUI-64</b> fabrique l’ID d’interface (64 bits) depuis la MAC : on la coupe en deux, on insère <code>ff:fe</code>, on <b>inverse le 7ᵉ bit</b> du premier octet. Problème : la MAC ne change jamais, donc on peut suivre l’appareil. Solution : des adresses temporaires aléatoires.",task:"Assemble l’ID de la MAC 00:01:43:68:33:34.",s:[
+{q:"Première opération sur la MAC ?",o:["La couper en deux : 00:01:43 | 68:33:34","La doubler","La lire à l’envers"],f:"00:01:43 | 68:33:34",t:"Couper la MAC",e:"On sépare les deux moitiés de 24 bits."},
+{q:"Qu’insère-t-on au milieu ?",o:["ff:fe","ff:ff","00:00"],f:"00:01:43:ff:fe:68:33:34",t:"Insérer fffe",e:"On insère ff:fe entre les deux moitiés."},
+{q:"On inverse le 7ᵉ bit du premier octet : 00 devient…",o:["02","01","80"],f:"0201:43ff:fe68:3334",t:"Inverser le bit",e:"00 = 0000 0000 devient 0000 0010 = 02. ID final : 0201:43ff:fe68:3334."},
+{q:"Quelle carte protège la vie privée du joueur ?",o:["Adresse temporaire aléatoire (privacy extensions)","Garder l’ID EUI-64 partout","Utiliser la MAC comme mot de passe"],t:"Carte masque",e:"Un ID aléatoire qui change empêche de suivre l’appareil d’un réseau à l’autre."}]},
+{n:"Le Réseau des Chuchotements",c:"#2dd4bf",k:"pick",say:"Chut ! Un message pour quelques oreilles seulement. Range-moi ce mégaphone.",les:"L’adresse <b>solicited-node</b> est <code>ff02::1:ff</code> + les <b>24 derniers bits</b> de l’adresse. La <b>MAC multicast</b> est <code>33:33:</code> + les 32 derniers bits de l’adresse IPv6. IPv6 n’a pas de broadcast : il utilise le multicast.",task:"Joins la GUA 2001:db8:1090:3:201:43ff:fe68:3334.",s:[
+{q:"Quel préfixe multicast pour joindre un voisin ?",o:["ff02::1:ff","ff02::1","ff02::2"],f:"ff02::1:ff",t:"Préfixe ff02::1:ff",e:"C’est le préfixe solicited-node."},
+{q:"Combien de bits de la GUA gardes-tu ?",o:["Les 24 derniers : 68:3334","Les 16 derniers : 3334","Les 64 derniers"],f:"ff02::1:ff68:3334",t:"24 derniers bits",e:"Seuls les appareils ayant ces 24 bits écoutent : les autres ne sont pas dérangés."},
+{q:"Quelle MAC multicast correspond ?",o:["33:33:ff:68:33:34","33:33:00:68:33:34","01:00:5e:68:33:34"],f:"33:33:ff:68:33:34",t:"MAC 33:33",e:"33:33 + les 32 derniers bits de ff02::1:ff68:3334, soit ff:68:33:34."},
+{q:"La carte « mégaphone » (broadcast) est-elle utilisée ?",o:["Refusée : IPv6 n’a pas de broadcast, il utilise le multicast","Acceptée : c’est le moyen le plus efficace"],t:"Pas de broadcast",e:"Le multicast cible un groupe ; le broadcast n’existe pas en IPv6."}]},
+{n:"Le Duel final",c:"#f43f5e",k:"pick",duel:1,say:"Assez joué ! Cinq manches, toi contre moi. Gagnes-en trois et ma porte est à toi.",les:"Le Gardien joue une carte « problème ». Réponds avec la bonne carte de ton deck. Cinq manches : chaque victoire fissure sa porte.",task:"Gagne les manches.",s:[
+{q:"« Ton ami ne peut pas te joindre : ma connexion entrante est bloquée ! »",o:["Une GUA propre à chaque appareil : connexion de bout en bout","Un deuxième NAT","Une LLA, valable partout"],e:"Une adresse publique par appareil supprime le besoin de NAT."},
+{q:"« Tu envoies un RS : à quelle adresse ? »",o:["ff02::2, tous les routeurs","ff02::1, tous les appareils","::1, toi-même"],e:"Le RS s’adresse aux routeurs du lien."},
+{q:"« Quelle adresse ne traverse jamais un routeur ? »",o:["La LLA (fe80::/10)","La GUA (2000::/3)","La ULA (fc00::/7)"],e:"La LLA ne vaut que sur son lien."},
+{q:"« Dans la théorie, quelle source pour un NS de DAD ? »",o:["::","ff02::1","fe80::1"],e:"L’adresse testée n’est pas encore validée : on utilise l’adresse non spécifiée ::."},
+{q:"« Ta GUA obtenue par SLAAC, c’est… »",o:["Préfixe du RA (64 bits) + ID d’interface (64 bits)","Un numéro donné par un serveur DHCPv6 avec état","La LLA plus 8 bits aléatoires"],e:"Le préfixe vient du RA ; l’ID est calculé (EUI-64) ou aléatoire."}]}
+];
+/* Illustrations des cartes : grilles 10 x 10 */
+const P={q:"...####.../..##..##../..##..##../......##../.....##.../....##..../....##..../........../....##..../....##....",
+share:"....##..../....##..../..######../..#....#../..######../....##..../.#..##..#./.########./##..##..##/##..##..##",
+lock:"...####.../..##..##../..#....#../..#....#../.########./.###..###./.###..###./.####.###./.########./..........",
+bits:".#....##../##...#..#./.#...#..#./.#...#..#./###...##../........../..##...#../.#..#.##../.#..#..#../..##..###.",
+link:"........../###....###/#.#....#.#/###....###/.#......#./.########./..........",
+bld:"..######../..#.##.#../..######../..#.##.#../..######../..#.##.#../..######../..##..##../..##..##../##########",
+off:"....##..../....##..../.########./.#.#..#.#./.########./.#.#..#.#./.########./.#.#..#.#./.###..###./##########",
+globe:"...####.../.##.##.##./.#..##..#./##########/#...##...#/##########/.#..##..#./.##.##.##./...####.../..........",
+flag:".#......../.######.../.#######../.######.../.#......../.#......../.#......../.#......../###......./..........",
+tool:"..#####.../.#######../.##.##..../....##..../....##..../....##..../....##..../....##..../...####.../..........",
+zoom:"..####..../.#....#.../#......#../#......#../#......#../.#....#.../..####..../......##../.......##./........##",
+cut:"##......##/.##....##./..##..##../...####.../....##..../...####.../.###..###./.#.#..#.#./.###..###./..........",
+plus:"....##..../....##..../....##..../##########/##########/....##..../....##..../....##..../..........",
+swap:"......#.../......##../#########./......##../......#.../...#....../..##....../.#########/..##....../...#......",
+mask:"........../##########/##########/#..####..#/#..####..#/##########/.###..###./..#....#../..........",
+tag:"........../.######.../.#...###../.#.#..###./.#.....###/.#.....###/.#....###./.######.../..........",
+ruler:"........../........../##########/#.#.#.#.##/#.#.#.#.##/#........#/##########/........../..........",
+chip:"..#.#.#.../..#.#.#.../.########./###....###/.##.##.##./###....###/.########./..#.#.#.../..#.#.#...",
+mute:"....#...../...##...../..###.#..#/#####..##./#####..##./..###.#..#/...##...../....#.....",
+shield:".########./##########/##..##..##/##.####.##/###....###/.##....##./.###..###./..######../...####.../....##....",
+dir:"....##..../.########./##########/.########./....##..../.########./##########/.########./....##..../....##....",
+house:"....##..../...####.../..######../.########./##########/.#......#./.#.##.#.#./.#.##...#./.########./..........",
+gem:"..######../.########./##.####.##/##########/.########./..######../...####.../....##....",
+gate:"..######../.#......#./#........#/#...##...#/#..#..#..#/#..####..#/#..####..#/#........#/##########/.........."};
+const icon=k=>`<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${P[k].split("/").map((l,y)=>[...l].map((c,x)=>c=="#"?R(x,y,1.02,1.02,"currentColor"):"").join("")).join("")}</svg>`;
+const CI={"Adresse partagée":"share","Connexion bloquée":"lock","128 bits":"bits","Bout en bout":"link","LLA":"bld","ULA":"off","GUA":"globe","ULA (2)":"off","RS":"q","RA":"flag","SLAAC":"tool","DAD":"zoom","Couper la MAC":"cut","Insérer fffe":"plus","Inverser le bit":"swap","Carte masque":"mask","Préfixe ff02::1:ff":"tag","24 derniers bits":"ruler","MAC 33:33":"chip","Pas de broadcast":"mute"};
+const DI=["lock","dir","house","zoom","gem"],QI=["gate","q","flag","chip","dir"];
+const PAL=["#f97316","#38bdf8","#a3e635","#e879f9","#2dd4bf","#f43f5e"];
+
+/* ---------- Gardien, amis, porte, décors ---------- */
+function guard(m){
+const ey={sure:R(9,10,4,4,"#fbbf24")+R(19,10,4,4,"#fbbf24")+R(8,8,3,2,"#1f2333")+R(11,9,3,2,"#1f2333")+R(21,8,3,2,"#1f2333")+R(18,9,3,2,"#1f2333")+R(11,18,10,2,"#1f2333")+R(21,16,2,2,"#1f2333"),
+surp:R(8,8,6,7,"#fff")+R(18,8,6,7,"#fff")+R(10,10,2,3,"#111")+R(20,10,2,3,"#111")+R(8,5,6,2,"#1f2333")+R(18,5,6,2,"#1f2333")+R(13,17,6,5,"#1f2333"),
+crack:R(9,11,4,3,"#fb923c",'class="fl"')+R(19,10,4,4,"#fb923c")+R(8,8,6,2,"#1f2333")+R(18,7,6,2,"#1f2333")+R(11,19,3,2,"#1f2333")+R(14,17,3,2,"#1f2333")+R(17,19,4,2,"#1f2333"),
+beat:[9,19].map(x=>R(x,9,2,2,"#111")+R(x+3,9,2,2,"#111")+R(x+1.5,10.5,2,2,"#111")+R(x,12,2,2,"#111")+R(x+3,12,2,2,"#111")).join("")+R(12,18,8,2,"#1f2333")+R(10,20,2,2,"#1f2333")+R(20,20,2,2,"#1f2333")+R(7,15,2,5,"#7dd3fc")}[m];
+const crown=R(7,0,4,4,"#facc15")+R(14,0,4,4,"#facc15")+R(21,0,4,4,"#facc15")+R(7,3,18,2,"#eab308");
+const cr=m=="crack"||m=="beat"?R(15,4,2,5,"#1f2333")+R(17,8,2,3,"#1f2333")+R(6,16,4,2,"#1f2333")+R(23,24,2,6,"#1f2333")+R(21,29,2,4,"#1f2333")+(m=="beat"?R(8,25,2,8,"#1f2333")+R(10,30,4,2,"#1f2333"):""):"";
+return `<g class="br">${m=="beat"?`<g transform="translate(5,1) rotate(14)">${crown}</g>`:crown}${R(5,4,22,19,"#8b93a7")+R(5,4,22,2,"#c3c9da")+R(5,21,22,2,"#5d647a")+R(7,7,18,9,"#aab1c6")}${ey}${m!="beat"?`<g class="bl">${R(8,8,6,7,"#8b93a7")+R(18,8,6,7,"#8b93a7")+R(8,12,6,1,"#1f2333")+R(18,12,6,1,"#1f2333")}</g>`:""}</g>${R(4,23,24,11,"#6b7388")+R(4,23,24,2,"#8b93a7")+R(0,23,4,11,"#5d647a")+R(28,23,4,11,"#5d647a")+R(13,26,6,5,"var(--ac)")+R(8,34,6,2,"#3b4152")+R(18,34,6,2,"#3b4152")}${cr}`}
+const portrait=m=>`<svg viewBox="0 -2 32 36" role="img" aria-label="Le Gardien">${guard(m)}</svg>`;
+const kid=(x,c,h)=>`<g class="br">${R(x+1,58,8,7,"#f1c9a5")+R(x+1,57,8,3,h)+R(x+3,61,1,2,"#111")+R(x+6,61,1,2,"#111")+R(x,65,10,7,c)+R(x+1,72,3,4,"#222")+R(x+6,72,3,4,"#222")}</g>`;
+const friends=`<g class="fr">${kid(30,"#38bdf8","#3f2a1d")+kid(43,"#f472b6","#111")+kid(56,"#a3e635","#b45309")}</g>`;
+const CR=["82,34 86,39 84,44 89,49","117,60 112,56 114,50 108,46","99,66 93,62 94,56 88,54","108,28 104,33 107,38 102,42","80,58 85,61 83,66 87,72","120,40 115,41 113,35 109,36","92,26 95,31 91,36 96,42","104,70 108,66 106,62 111,58","86,48 92,46 95,50 99,47","101,50 105,55 111,54 118,57"];
+function gate(cr,id){
+const leaf=(x,c,h)=>R(x,24,22,52,"#7c4a24")+rep(3,i=>R(x+6+i*7,24,1,52,"#5b3418"))+R(x,32,22,4,"#4b5166")+R(x,62,22,4,"#4b5166")+rep(3,i=>R(x+3+i*7,33,2,2,"#cbd0de")+R(x+3+i*7,63,2,2,"#cbd0de"))+R(h,46,3,7,"#cbd0de")+CR.slice(0,cr).filter((_,i)=>c(+CR[i].split(",")[0])).map(p=>`<polyline points="${p}" fill="none" stroke="#120a05" stroke-width="1.6"/><polyline points="${p}" transform="translate(1,0)" fill="none" stroke="#fde68a" stroke-width=".5"/>`).join("");
+return R(70,22,60,54,"#565d73")+R(74,16,52,6,"#565d73")+R(82,11,36,5,"#565d73")+R(70,22,60,2,"#8b93a7")+rep(5,i=>R(70,30+i*11,8,1,"#2f3445")+R(122,30+i*11,8,1,"#2f3445"))+T(100,20,"NAT","#facc15",7)+
+`<clipPath id="${id}">${R(78,24,44,52,"#000")}</clipPath><g clip-path="url(#${id})">${R(78,24,44,52,"#160f2b")}<g class="lit">${R(78,24,44,52,"#fde68a")+R(86,30,28,46,"#fef3c7")+R(94,38,12,38,"#fff")}</g><g class="lf">${leaf(78,x=>x<100,95)}</g><g class="rt">${leaf(100,x=>x>=100,102)}</g></g>`+
+`<g class="lk">${R(96,45,8,2,"#e5e7eb")+R(95,46,2,6,"#e5e7eb")+R(103,46,2,6,"#e5e7eb")+R(93,51,14,11,"#facc15")+R(99,54,2,5,"#713f12")}</g>`}
+const sky=(a,b)=>R(0,-90,200,166,a)+R(0,48,200,28,b);
+const floor=(a,b)=>R(0,76,200,14,a)+rep(13,i=>R(i*16,76,1,14,b)+R(i*16+8,83,16,1,b));
+const stars=c=>rep(18,i=>R((i*47+9)%200,(i*23+5)%40,1.5,1.5,c,i%3?"":'class="fl"'));
+const torch=x=>R(x,44,3,12,"#5b3418")+R(x-1,38,5,6,"#f97316",'class="fl"')+R(x,36,3,4,"#fde047",'class="fl"');
+const SC={
+lan:()=>sky("#231b45","#2e2460")+R(36,4,128,7,"#f97316")+T(100,10,"PIXELFORGE LAN","#111")+[6,34,148,176].map((x,i)=>R(x,48,20,15,"#0b0b18")+R(x+2,50,16,11,["#38bdf8","#a3e635","#e879f9","#2dd4bf"][i],'class="fl"')+R(x+8,63,4,4,"#444a63")+R(x-3,67,26,3,"#8a5a2b")+R(x,70,2,6,"#5b3418")+R(x+18,70,2,6,"#5b3418")).join("")+floor("#3a3160","#251f42"),
+0:()=>sky("#1b1530","#2b2140")+stars("#fde68a")+rep(9,i=>R(i*24-4,30,14,8,"#4a4356"))+R(0,38,200,38,"#4a4356")+rep(15,i=>R((i*31)%196,42+(i*11)%30,14,2,"#332d40"))+torch(52)+torch(145)+floor("#3b3447","#241f2e"),
+1:()=>sky("#0c2a4a","#12406b")+stars("#e0f2fe")+
+[[2,30,44,"#2563a8"],[46,44,22,"#2563a8"],[134,26,30,"#3b7cc4"],[168,40,30,"#1d4f8c"]].map(([x,y,w,c])=>R(x,y,w,76-y,c)+rep(Math.floor(w/8),i=>rep(Math.floor((68-y)/9),j=>R(x+3+i*8,y+5+j*9,4,4,(i+j)%3?"#fde68a":"#0c2a4a")))).join("")+R(16,24,16,6,"#93c5fd")+T(24,22,"LLA","#fff")+T(149,20,"ULA","#fff")+R(176,24,14,14,"#38bdf8")+R(179,27,6,4,"#4ade80")+R(183,32,5,4,"#4ade80")+T(183,19,"GUA","#fff")+floor("#334155","#1e293b"),
+2:()=>sky("#3b2a17","#4a3419")+rep(12,i=>R(i*18,0,2,76,"#2a1d0f"))+R(0,8,200,4,"#2a1d0f")+[14,32,23].map((x,i)=>{const y=i==2?44:60;return R(x,y,16,16,"#8a5a2b")+R(x,y+3,16,2,"#3f3f46")+R(x,y+11,16,2,"#3f3f46")}).join("")+R(148,58,48,5,"#a16207")+R(152,63,40,13,"#6b4220")+[154,168,182].map(x=>R(x,50,7,8,"#facc15")+R(x,48,7,3,"#fff")+R(x+7,52,2,4,"#facc15")).join("")+R(48,12,1,14,"#111")+R(44,26,9,9,"#bef264",'class="fl"')+R(150,18,38,18,"#1a2e05")+T(169,29,"LOBBY","#a3e635",7)+floor("#5b3b1c","#3a2410"),
+3:()=>sky("#2a1038","#3a1650")+rep(10,i=>R(i*22,0,1,76,"#4c1d63"))+[20,44,62].map(y=>R(6,y,56,3,"#a78bfa")+R(140,y,56,3,"#a78bfa")).join("")+rep(14,i=>{const x=(i<7?10:144)+(i%3)*18,y=[20,44,62][(i*2)%3],c=["#e879f9","#22d3ee","#a3e635"][i%3];return R(x+3,y-10,3,4,"#ddd6fe")+R(x,y-7,9,7,c,i%4?"":'class="fl"')})+T(36,9,"00:01:43:68:33:34","#f5d0fe",5.5)+floor("#4b2a5e","#2e1a3b"),
+4:()=>sky("#041b1f","#062a2f")+["M0 16H40V44H70","M200 12H160V36H130","M0 62H24V30H70","M200 66H178V48H130","M0 40H12V72H70","M200 28H188V62H150V74H130"].map(d=>`<path d="${d}" fill="none" stroke="#115e59" stroke-width="2"/><path d="${d}" fill="none" stroke="#5eead4" stroke-width="2" class="cb"/>`).join("")+[[40,16],[40,44],[160,12],[160,36],[24,30],[178,48],[12,72],[188,28],[150,62]].map(([x,y],i)=>R(x-3,y-3,6,6,"#2dd4bf",i%3?"":'class="fl"')).join("")+floor("#0f3b3a","#062a2f"),
+5:()=>sky("#2a0a14","#4a0f22")+stars("#fecdd3")+R(0,32,200,44,"#7a3b32")+rep(10,i=>R(i*21+2,42,14,20,"#2a0a14")+R(i*21+5,39,8,3,"#2a0a14"))+rep(40,i=>R(i*5+1,27+(i*7)%5,3,4,["#f1c9a5","#f472b6","#facc15","#38bdf8"][i%4],i%5?"":'class="fl"'))+[38,152].map(x=>R(x,8,10,24,"#f43f5e")+R(x+3,32,4,3,"#f43f5e")+R(x+3,14,4,4,"#facc15")).join("")+floor("#a16207","#78490a")};
+let S={};
+const wide=k=>{const s=SC[k](),e=s.replace(/<text[^]*?<\/text>/g,"");return `<g transform="translate(-200,0)">${e}</g><g transform="translate(200,0)">${e}</g>${s}`};
+const sceneSvg=(o,id)=>wide(o.sc)+gate(o.cr,id)+(o.fr?friends:"")+`<g transform="translate(140,40)">${guard(o.gd)}</g>`;
+function paint(o){S={...S,...o};stage.className=S.open&&S.done?"open":"";stage.innerHTML=`<svg viewBox="0 0 200 90" preserveAspectRatio="xMidYMax meet" role="img" aria-label="La porte du Gardien du NAT, ${S.open?"ouverte":"fermée"}${S.cr?", fissurée":""}">${sceneSvg(S,"cl")}</svg><span class="where">${S.where}</span>`}
+function burst(ok){stage.classList.add(ok?"win":"lose");for(let i=0;i<12;i++){const s=document.createElement("i"),a=i*Math.PI/6;s.className="spk"+(ok?"":" no");s.style.setProperty("--x",Math.round(Math.cos(a)*90)+"px");s.style.setProperty("--y",Math.round(Math.sin(a)*70)+"px");stage.appendChild(s);setTimeout(()=>s.remove(),800)}}
+
+/* ---------- Déroulement et score ---------- */
+const mx=l=>l.k=="bin"?l.it.length:l.k=="order"?4:l.duel?0:l.s.length,N=L.reduce((a,l)=>a+mx(l),0);
+let li=0,qi=0,got=[],duel=0,ls=0,asm=[],qt=0;
+function map(){E("map").innerHTML=L.map((l,i)=>`<span class="nd ${i<li?"ok":i==li?"cur":""}">${i+1}</span>`).join('<span class="seg"></span>')}
+function th(){document.documentElement.style.setProperty("--ac",PAL[Math.min(li,5)])}
+function top0(){window.scrollTo(0,0)}
+function wipe(){const w=E("wipe");w.classList.remove("go");void w.offsetWidth;w.classList.add("go")}
+const mood=()=>li>=3?"crack":"sure";
+const speak=(m,t)=>`<div class="say">${portrait(m)}<div class="bub"><b>Le Gardien :</b> ${t}</div></div>`;
+const go=(t,f)=>{E("go").onclick=f};
+function quitReset(){clearTimeout(qt);E("quit").dataset.a="";E("quit").textContent="Quitter"}
+E("quit").onclick=()=>{const b=E("quit");if(b.dataset.a){quitReset();home()}else{b.dataset.a=1;b.textContent="Confirmer ?";qt=setTimeout(quitReset,3000)}};
+
+const PRO=[
+{where:"Prologue 1/3",h:"Pixel et le Gardien du NAT",tag:"PixelForge présente",p:"Demain, c’est le tournoi LAN de PixelForge. Les écrans sont allumés, l’équipe est prête, et c’est toi qui héberges la partie.",b:"Suivant",st:{sc:"lan",fr:false,gd:"sure"}},
+{where:"Prologue 2/3",h:"La porte close",tag:"La veille du tournoi",p:"Tes amis arrivent pour te rejoindre… et se cognent à une porte immense. Un message s’affiche : <b>connexion impossible</b>. Ils attendent dehors.",b:"Suivant",st:{sc:0,fr:true,gd:"sure"}},
+{where:"Prologue 3/3",h:"Le refus du Gardien",tag:"Ta quête",p:"Traverse <b>6 lieux du réseau</b>, collecte des cartes de savoir, puis affronte le Gardien en duel. Aucune connaissance préalable n’est nécessaire.",say:"Je garde la porte : une seule entrée pour tout le monde. Tes amis ne passeront pas !",b:"Commencer la quête",st:{sc:0,fr:true,gd:"sure"}}];
+function home(){li=0;got=[];duel=0;ls=0;qi=0;asm=[];pro(0)}
+function pro(i){const s=PRO[i];quitReset();th();map();stage.hidden=false;S={cr:0,open:false,done:false,where:s.where};paint(s.st);wipe();
+app.innerHTML=`<p class="tag">${s.tag}</p><h2>${s.h}</h2><p>${s.p}</p>${s.say?speak("sure",s.say):""}<button class="go" id="go">${s.b}</button>${i<2?'<button class="ghost" id="skip">Passer le prologue</button>':""}`;
+go(0,i<2?()=>pro(i+1):intro);if(i<2)E("skip").onclick=intro;top0()}
+const REPLY=["On attend derrière la porte. Montre-lui qu’on peut entrer !","La première fissure est là. Continue, on te suit.","On s’installe à côté du feu, raconte-nous ce que tu vois.","Attention à ce qu’on laisse voir de nous, hein.","Parle doucement : tout le monde n’a pas besoin d’entendre.","C’est le moment. Le tournoi commence bientôt !"];
+function intro(){const l=L[li];quitReset();th();map();qi=0;ls=0;asm=[];stage.hidden=false;S={open:false,done:false};paint({sc:li,cr:li,gd:mood(),fr:false,where:l.n});wipe();
+app.innerHTML=`<p class="tag">Lieu ${li+1} sur 6</p><h2>${l.n}</h2>${speak(mood(),l.say)}<div class="say me"><div class="bub"><b>Tes amis :</b> ${REPLY[li]}</div></div><div class="les"><b>À retenir.</b> ${l.les}</div><p class="mu">${l.task}</p><button class="go" id="go">Entrer</button>`;go(0,play);top0()}
+function play(){const l=L[li];({bin,order,pick})[l.k](l);top0()}
+const reward=t=>`<div class="rw"><div>${icon(CI[t])}<span>${t}</span></div><div class="bk"></div></div>`;
+function react(ok){const l=L[li];paint({gd:ok?"surp":"sure",cr:l.duel?li+duel:li});burst(ok)}
+function fb(ok,e,next,cards){E("fb").innerHTML=`<div class="fb ${ok?"ok":"ko"}" role="status"><b>${ok?"Bien joué.":"Raté."}</b> ${e}</div>${cards&&cards.length?`<div class="rws">${cards.map(reward).join("")}</div>`:""}<button class="go" id="nx">Suivant</button>`;E("nx").onclick=next;E("nx").scrollIntoView({block:"nearest"})}
+function win(t){got.push(t);ls++}
+const card=(hd,n,k,txt)=>`<div class="card"><div class="hd"><span>${hd}</span><span>${n}</span></div><div class="art">${icon(k)}</div><div class="bd">${txt}</div></div>`;
+function bin(l){const it=l.it[qi];app.innerHTML=`<p class="tag">${l.n} · carte ${qi+1}/${l.it.length}</p>${card("Carte de savoir","?",QI[li],it.x)}${l.d.map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join("")}<div id="fb"></div>`;
+app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const ok=+b.dataset.i==it.d;app.querySelectorAll(".opt").forEach((c,i)=>{c.disabled=true;if(i==it.d)c.classList.add("ok")});if(ok)win(it.t);else b.classList.add("ko");react(ok);fb(ok,(ok?"Carte ajoutée à ton album : <b>"+it.t+"</b>. ":"")+it.e,()=>{if(++qi<l.it.length){paint({gd:mood()});bin(l);top0()}else end()},ok?[it.t]:[])})}
+function order(l){const s=sh(l.s.map((t,i)=>({t,i}))),ch=[];
+const draw=()=>{const f=ch.length==4;app.innerHTML=`<p class="tag">${l.n}</p><h3>Remets les 4 cartes dans l’ordre</h3><ol class="sl">${[0,1,2,3].map(k=>`<li class="${ch[k]==null?"":f?(ch[k]==k?"ok":"ko"):"f"}">${ch[k]!=null?l.s[ch[k]]:"…"}</li>`).join("")}</ol>${f?"":s.map(x=>`<button class="opt" data-i="${x.i}" ${ch.includes(x.i)?"disabled":""}>${x.t}</button>`).join("")+`<button class="ghost" id="rs">Effacer l’ordre</button>`}<div id="fb"></div>`;
+if(f){let n=0;const c=[];ch.forEach((v,k)=>{if(v==k){win(l.t[k]);c.push(l.t[k]);n++}});react(n==4);fb(n==4,l.r+(n<4?" Tu gagnes "+n+" carte(s) sur 4.":" Les 4 cartes sont dans ton album."),end,c);return}
+app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ch.push(+b.dataset.i);draw()});E("rs").onclick=()=>{ch.length=0;draw()}};draw()}
+function pick(l){const s=l.s[qi],o=sh(s.o.map((t,i)=>({t,ok:i==0})));
+app.innerHTML=`<p class="tag">${l.n} · ${l.duel?"manche":"étape"} ${qi+1}/${l.s.length}</p>${l.duel?card("Le Gardien joue","Problème",DI[qi],s.q):`<h3>${s.q}</h3><div class="asm">${asm.length?asm[asm.length-1]:"…"}</div>`}${o.map((x,i)=>`<button class="opt" data-i="${i}">${x.t}</button>`).join("")}<div id="fb"></div>`;
+app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const x=o[b.dataset.i];app.querySelectorAll(".opt").forEach((c,i)=>{c.disabled=true;if(o[i].ok)c.classList.add("ok")});if(x.ok){if(l.duel){duel++;ls++}else win(s.t);if(s.f)asm.push(s.f)}else b.classList.add("ko");react(x.ok);
+fb(x.ok,(x.ok&&s.t?"Carte ajoutée à ton album : <b>"+s.t+"</b>. ":"")+s.e,()=>{if(++qi<l.s.length){paint({gd:mood()});pick(l);top0()}else end()},x.ok&&s.t?[s.t]:[])})}
+function end(){const l=L[li],m=l.duel?5:mx(l),last=li==5;li++;map();const cr=last?5+duel:li,g=ls==m?"surp":cr>=3?"crack":"sure";paint({cr,gd:g});wipe();
+app.innerHTML=`<p class="tag">${l.n}</p>${speak(g,ls==m?"Impossible… tu connais tout !":ls>0?"Pas mal. Ma porte se fissure.":"Reviens quand tu auras relu ton cours !")}<div class="big">${ls}/${m}</div><p class="c mu">${l.duel?"manches gagnées":"cartes gagnées dans ce lieu"}</p><button class="go" id="go">${last?"Voir la porte":"Lieu suivant"}</button>`;go(0,last?fin:intro);top0()}
+const opened=()=>duel>=3;
+function fin(){const w=opened();th();stage.hidden=false;S={open:w,done:false};paint({sc:w?"lan":5,cr:5+duel,gd:w?"beat":"sure",fr:true,where:"Épilogue"});wipe();
+if(w)setTimeout(()=>{if(S.open&&S.where=="Épilogue"){S.done=true;stage.classList.add("open")}},120);
+app.innerHTML=`<p class="tag">Quête terminée</p><h2>${w?"La porte s’ouvre !":"La porte résiste…"}</h2>${speak(w?"beat":"sure",w?"Entrez, vos amis vous attendent. Chaque appareil a son adresse : le NAT n’a plus de pouvoir ici.":"Rejoue pour la forcer : chaque bonne réponse la fissure.")}<p>${w?"Les battants s’écartent, la lumière jaillit. Tes amis entrent en courant, chacun rejoint son poste : le tournoi LAN de PixelForge peut commencer.":"La porte est fissurée, mais elle tient encore. Tes amis patientent devant : ils comptent sur ta revanche avant le tournoi."}</p><button class="go" id="go">Voir ma carte résultat</button>`;go(0,res);top0()}
+function res(){const w=opened(),tot=got.length+duel,mxs=N+5,r=tot>=mxs-1?"Hôte légendaire":tot>=mxs*.7?"Hôte confirmé":"Apprenti hôte",all=L.flatMap(l=>l.k=="bin"?l.it.map(i=>i.t):l.k=="order"?l.t:l.duel?[]:l.s.map(s=>s.t));
+stage.hidden=true;wipe();
+const mini=`<svg class="gate ${w?"open":""}" viewBox="0 8 200 82" role="img" aria-label="Porte ${w?"ouverte":"fermée"}">${sceneSvg({sc:w?"lan":5,cr:5+duel,gd:w?"beat":"sure",fr:!w},"cm")}</svg>`;
+app.innerHTML=`<div class="share" id="share"><div class="t">Pixel et le Gardien du NAT</div><div class="s">Jeu de cartes IPv6 · PixelForge</div>${mini}<div class="rank">${r}</div><div class="score">${tot}/${mxs}</div><div class="st"><div><b>${got.length}/${N}</b>cartes collectées</div><div><b>${duel}/5</b>manches gagnées</div></div><div class="s">${w?"Porte ouverte : mes amis sont entrés.":"Porte fissurée : revanche à venir."}</div><div class="ic">${all.map(t=>`<span class="${got.includes(t)?"":"no"}">${icon(got.includes(t)?CI[t]:"q")}</span>`).join("")}</div></div><p class="c mu">Fais une capture d’écran de la carte pour la partager sur LinkedIn.</p><p class="mu">Ton album :</p><div class="alb">${all.map(t=>got.includes(t)?`<div>${icon(CI[t])}${t}</div>`:`<div class="no">${icon("q")}?</div>`).join("")}</div><button class="go" id="go">Rejouer</button>`;go(0,home);top0()}
+home();
+</script></body></html>
